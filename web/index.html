@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文件服务 Demo（上传/查看/删除）</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #0b1020;
+        --card: rgba(255, 255, 255, 0.08);
+        --card2: rgba(255, 255, 255, 0.06);
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.68);
+        --line: rgba(255, 255, 255, 0.12);
+        --accent: #6ee7ff;
+        --danger: #ff6b6b;
+        --ok: #4ade80;
+        --warn: #fbbf24;
+        --shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+        --radius: 14px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+          "Apple Color Emoji", "Segoe UI Emoji";
+        background: radial-gradient(1100px 600px at 20% 15%, rgba(110, 231, 255, 0.25), transparent 60%),
+          radial-gradient(900px 520px at 75% 20%, rgba(74, 222, 128, 0.18), transparent 65%),
+          radial-gradient(1000px 560px at 40% 90%, rgba(251, 191, 36, 0.12), transparent 60%), var(--bg);
+        color: var(--text);
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .wrap {
+        max-width: 1050px;
+        margin: 0 auto;
+        padding: 28px 16px 40px;
+      }
+
+      header {
+        display: flex;
+        gap: 14px;
+        align-items: flex-end;
+        justify-content: space-between;
+        margin-bottom: 18px;
+      }
+
+      .title {
+        display: grid;
+        gap: 6px;
+      }
+
+      h1 {
+        font-size: 18px;
+        margin: 0;
+        letter-spacing: 0.2px;
+      }
+
+      .subtitle {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+
+      @media (min-width: 980px) {
+        .grid {
+          grid-template-columns: 420px 1fr;
+        }
+      }
+
+      .card {
+        background: linear-gradient(180deg, var(--card), var(--card2));
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 14px;
+      }
+
+      .card h2 {
+        margin: 0 0 10px;
+        font-size: 14px;
+        letter-spacing: 0.2px;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .row.two {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      label {
+        display: grid;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      input[type="text"],
+      input[type="url"] {
+        width: 100%;
+        padding: 10px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.2);
+        color: var(--text);
+        outline: none;
+      }
+
+      input[type="file"] {
+        width: 100%;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px dashed rgba(255, 255, 255, 0.22);
+        background: rgba(0, 0, 0, 0.18);
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--text);
+        border-radius: 11px;
+        padding: 10px 12px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 13px;
+      }
+
+      button.primary {
+        border-color: rgba(110, 231, 255, 0.35);
+        background: linear-gradient(180deg, rgba(110, 231, 255, 0.18), rgba(110, 231, 255, 0.08));
+      }
+
+      button.danger {
+        border-color: rgba(255, 107, 107, 0.35);
+        background: linear-gradient(180deg, rgba(255, 107, 107, 0.16), rgba(255, 107, 107, 0.06));
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+
+      .status {
+        margin-top: 10px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.18);
+        font-size: 12px;
+        color: var(--muted);
+        min-height: 44px;
+        white-space: pre-wrap;
+      }
+
+      .status strong {
+        color: var(--text);
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: rgba(0, 0, 0, 0.2);
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .listHead {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      .table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+      }
+
+      .table th,
+      .table td {
+        padding: 10px 10px;
+        font-size: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        vertical-align: middle;
+      }
+
+      .table th {
+        text-align: left;
+        color: rgba(255, 255, 255, 0.75);
+        background: rgba(0, 0, 0, 0.18);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+
+      .table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+          monospace;
+      }
+
+      .tdActions {
+        display: flex;
+        gap: 8px;
+        /* flex-wrap: wrap; */
+        justify-content: flex-end;
+        flex-direction: row;
+      }
+
+      .linkBtn {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        padding: 7px 10px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .linkBtn.preview {
+        border-color: rgba(110, 231, 255, 0.35);
+      }
+
+      .linkBtn.download {
+        border-color: rgba(74, 222, 128, 0.35);
+      }
+
+      .linkBtn.delete {
+        border-color: rgba(255, 107, 107, 0.35);
+        color: rgba(255, 255, 255, 0.92);
+      }
+
+      .empty {
+        padding: 14px;
+        border-radius: 12px;
+        border: 1px dashed rgba(255, 255, 255, 0.18);
+        color: var(--muted);
+        font-size: 12px;
+        background: rgba(0, 0, 0, 0.14);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <div class="title">
+          <h1>文件服务</h1>
+          <div class="subtitle">
+            支持：同步上传 / 列表 / 预览 / 下载 / 删除。列表来自后端接口 <span class="mono">GET /api/files</span>（支持 business 过滤与分页）。
+          </div>
+        </div>
+        <div class="pill">
+          <span>Base URL</span>
+          <span class="mono" id="baseUrlPill">http://localhost:8047</span>
+        </div>
+      </header>
+
+      <div class="grid">
+        <section class="card">
+          <h2>上传</h2>
+
+          <div class="row">
+            <label>
+              Base URL（文件服务地址）
+              <input id="baseUrl" type="url" placeholder="http://localhost:8047" />
+            </label>
+          </div>
+
+          <div class="row two">
+            <label>
+              business（可选）
+              <input id="business" type="text" placeholder="unknow / order / invoice ..." />
+            </label>
+            <label>
+              选择文件（可多选）
+              <input id="fileInput" type="file" multiple />
+            </label>
+          </div>
+
+          <div class="actions">
+            <button class="primary" id="btnUpload">同步上传</button>
+          </div>
+
+          <div class="hint">
+            - 上传接口：<span class="mono">POST /api/files/upload/sync</span>（multipart/form-data，字段：<span
+              class="mono"
+              >file</span
+            > 可重复，<span class="mono">business</span> 可选）<br />
+            - 上传成功后会记录 <span class="mono">file_id</span>，用于预览/下载/删除。
+          </div>
+
+          <div class="status" id="statusBox"><strong>就绪</strong>：请选择文件后上传。</div>
+        </section>
+
+        <section class="card">
+          <div class="listHead">
+            <h2 style="margin: 0">文件列表</h2>
+            <div class="pill">
+              <span>数量</span>
+              <span class="mono" id="countPill">0</span>
+            </div>
+          </div>
+
+          <div class="row two" style="margin-bottom: 12px">
+            <label>
+              列表 business 过滤（可选）
+              <input id="listBusiness" type="text" placeholder="不填=全量；例如 order" />
+            </label>
+            <label>
+              分页（page / page_size）
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px">
+                <input id="page" type="text" inputmode="numeric" placeholder="page（默认 1）" />
+                <input id="pageSize" type="text" inputmode="numeric" placeholder="page_size（默认 100）" />
+              </div>
+            </label>
+          </div>
+
+          <div class="actions" style="margin-bottom: 10px">
+            <button id="btnRefresh">刷新列表</button>
+            <span class="pill">总数 <span class="mono" id="totalPill" style="margin-left: 6px">-</span></span>
+          </div>
+
+          <div id="listArea"></div>
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const elBaseUrl = document.getElementById("baseUrl");
+      const elBusiness = document.getElementById("business");
+      const elFileInput = document.getElementById("fileInput");
+      const elBtnUpload = document.getElementById("btnUpload");
+      const elStatus = document.getElementById("statusBox");
+      const elListArea = document.getElementById("listArea");
+      const elCountPill = document.getElementById("countPill");
+      const elTotalPill = document.getElementById("totalPill");
+      const elBaseUrlPill = document.getElementById("baseUrlPill");
+      const elListBusiness = document.getElementById("listBusiness");
+      const elPage = document.getElementById("page");
+      const elPageSize = document.getElementById("pageSize");
+      const elBtnRefresh = document.getElementById("btnRefresh");
+      const LS_KEY_BASE_URL = "file-service.baseUrl";
+
+      function nowIso() {
+        return new Date().toISOString();
+      }
+
+      function normalizeBaseUrl(v) {
+        const raw = (v || "").trim();
+        if (!raw) return "http://localhost:8047";
+        return raw.endsWith("/") ? raw.slice(0, -1) : raw;
+      }
+
+      function setStatus(kind, msg) {
+        const color =
+          kind === "ok" ? "var(--ok)" : kind === "warn" ? "var(--warn)" : kind === "err" ? "var(--danger)" : null;
+        elStatus.innerHTML = `<strong style="${color ? `color:${color}` : ""}">${kind.toUpperCase()}</strong>：${escapeHtml(
+          msg
+        )}`;
+      }
+
+      function escapeHtml(s) {
+        return String(s)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;")
+          .replaceAll("'", "&#39;");
+      }
+
+      const listState = {
+        loading: false,
+        page: 1,
+        pageSize: 100,
+        total: null,
+        items: [],
+      };
+
+      function apiUrl(path) {
+        return normalizeBaseUrl(elBaseUrl.value) + path;
+      }
+
+      function updateBaseUrlPill() {
+        elBaseUrlPill.textContent = normalizeBaseUrl(elBaseUrl.value);
+      }
+
+      function persistBaseUrl() {
+        const raw = (elBaseUrl.value || "").trim();
+        if (!raw) {
+          localStorage.removeItem(LS_KEY_BASE_URL);
+          return;
+        }
+        localStorage.setItem(LS_KEY_BASE_URL, normalizeBaseUrl(raw));
+      }
+
+      function loadPersistedBaseUrl() {
+        const v = (localStorage.getItem(LS_KEY_BASE_URL) || "").trim();
+        return v ? normalizeBaseUrl(v) : "http://localhost:8047";
+      }
+
+      async function fetchTextOnError(res) {
+        if (res.ok) return null;
+        let t = "";
+        try {
+          t = await res.text();
+        } catch {
+          t = "";
+        }
+        const msg = t || `${res.status} ${res.statusText}`;
+        throw new Error(msg);
+      }
+
+      function render() {
+        updateBaseUrlPill();
+
+        elCountPill.textContent = String(Array.isArray(listState.items) ? listState.items.length : 0);
+        elTotalPill.textContent = listState.total === null ? "-" : String(listState.total);
+
+        if (listState.loading) {
+          elListArea.innerHTML = `<div class="empty">正在从后端拉取列表...</div>`;
+          return;
+        }
+
+        if (!listState.items.length) {
+          elListArea.innerHTML = `<div class="empty">暂无数据。你可以先上传文件，或调整 business/page/page_size 后刷新。</div>`;
+          return;
+        }
+
+        const rows = listState.items
+          .map((it) => {
+            const fileId = it.id;
+            const previewHref = apiUrl(`/api/files/${encodeURIComponent(fileId)}/preview`);
+            const downloadHref = apiUrl(`/api/files/${encodeURIComponent(fileId)}/download`);
+            const name = it.original_name || "(unknown)";
+            const size = typeof it.size === "number" ? it.size : null;
+            const business = it.business || "unknow";
+            const createdAt = typeof it.created_at === "number" ? new Date(it.created_at).toLocaleString() : "";
+
+            return `
+              <tr>
+                <td style="width: 34%">
+                  <div style="display:grid;gap:4px">
+                    <div style="font-weight:800">${escapeHtml(name)}</div>
+                    <div class="mono" style="color:rgba(255,255,255,.68);font-size:11px">${escapeHtml(fileId)}</div>
+                  </div>
+                </td>
+                <td style="width: 16%">${escapeHtml(business)}</td>
+                <td style="width: 16%" class="mono">${size === null ? "-" : escapeHtml(size)}</td>
+                <td style="width: 18%">${escapeHtml(createdAt)}</td>
+                <td style="width: 16%">
+                  <div class="tdActions">
+                    <a class="linkBtn preview" href="${previewHref}" target="_blank" rel="noreferrer">预览</a>
+                    <a class="linkBtn download" href="${downloadHref}" target="_blank" rel="noreferrer">下载</a>
+                    <button class="linkBtn delete" data-action="delete" data-id="${escapeHtml(fileId)}">删除</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        elListArea.innerHTML = `
+          <table class="table">
+            <thead>
+              <tr>
+                <th>文件</th>
+                <th>business</th>
+                <th>size</th>
+                <th>记录时间</th>
+                <th style="text-align:right">操作</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+      }
+
+      function clampInt(v, fallback, min, max) {
+        const n = Number.parseInt(String(v || ""), 10);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, n));
+      }
+
+      async function fetchList() {
+        const baseUrl = normalizeBaseUrl(elBaseUrl.value);
+        const business = (elListBusiness.value || "").trim();
+        const page = clampInt(elPage.value, 1, 1, Number.MAX_SAFE_INTEGER);
+        const pageSize = clampInt(elPageSize.value, 100, 1, 1000);
+
+        const qs = new URLSearchParams();
+        if (business) qs.set("business", business);
+        qs.set("page", String(page));
+        qs.set("page_size", String(pageSize));
+
+        listState.loading = true;
+        render();
+        try {
+          const res = await fetch(baseUrl + "/api/files?" + qs.toString(), { method: "GET" });
+          await fetchTextOnError(res);
+          const json = await res.json();
+
+          listState.page = typeof json?.page === "number" ? json.page : page;
+          listState.pageSize = typeof json?.pageSize === "number" ? json.pageSize : pageSize;
+          listState.total = typeof json?.total === "number" ? json.total : null;
+          listState.items = Array.isArray(json?.items) ? json.items : [];
+
+          setStatus(
+            "ok",
+            `列表已刷新：page=${listState.page}，pageSize=${listState.pageSize}，本页 ${listState.items.length} 条。`
+          );
+        } catch (e) {
+          listState.items = [];
+          listState.total = null;
+          setStatus("err", `拉取列表失败：${e?.message || String(e)}`);
+        } finally {
+          listState.loading = false;
+          render();
+        }
+      }
+
+      async function uploadSync() {
+        const files = elFileInput.files ? Array.from(elFileInput.files) : [];
+        if (!files.length) {
+          setStatus("warn", "未选择任何文件。");
+          return;
+        }
+
+        const baseUrl = normalizeBaseUrl(elBaseUrl.value);
+        const business = (elBusiness.value || "").trim();
+
+        const fd = new FormData();
+        for (const f of files) {
+          fd.append("file", f, f.name);
+          if (business) fd.append("business", business);
+        }
+
+        setStatus("info", `正在上传 ${files.length} 个文件到 ${baseUrl} ...`);
+        elBtnUpload.disabled = true;
+        try {
+          const res = await fetch(baseUrl + "/api/files/upload/sync", { method: "POST", body: fd });
+          await fetchTextOnError(res);
+          const json = await res.json();
+
+          const success = Array.isArray(json?.success) ? json.success : [];
+          const failed = Array.isArray(json?.failed) ? json.failed : [];
+
+          const failedText = failed
+            .map((x) => `${x?.field_name ?? "(unknown)"}: ${x?.message ?? "unknown error"}`)
+            .join("\n");
+
+          setStatus(
+            "ok",
+            `上传完成：成功 ${success.length} 个，失败 ${failed.length} 个。${failedText ? `\n失败明细：\n${failedText}` : ""}`
+          );
+          elFileInput.value = "";
+          await fetchList();
+        } catch (e) {
+          setStatus("err", e?.message || String(e));
+        } finally {
+          elBtnUpload.disabled = false;
+        }
+      }
+
+      async function deleteRemote(fileId) {
+        const baseUrl = normalizeBaseUrl(elBaseUrl.value);
+        const ok = confirm(`确定删除远端文件？\nfile_id = ${fileId}\n\n注意：删除成功后不可恢复。`);
+        if (!ok) return;
+
+        setStatus("info", `正在删除 ${fileId} ...`);
+        try {
+          const res = await fetch(baseUrl + `/api/files/${encodeURIComponent(fileId)}`, { method: "DELETE" });
+          if (res.status !== 204) {
+            await fetchTextOnError(res);
+          }
+          setStatus("ok", `删除成功：${fileId}`);
+          await fetchList();
+        } catch (e) {
+          setStatus("err", e?.message || String(e));
+        }
+      }
+
+      elBtnUpload.addEventListener("click", () => uploadSync());
+      elBaseUrl.addEventListener("input", () => {
+        updateBaseUrlPill();
+        persistBaseUrl();
+      });
+      elBtnRefresh.addEventListener("click", () => fetchList());
+      elListBusiness.addEventListener("change", () => fetchList());
+
+      elListArea.addEventListener("click", (e) => {
+        const btn = e.target?.closest?.("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        if (!id) return;
+        if (action === "delete") deleteRemote(id);
+      });
+
+      (function init() {
+        elBaseUrl.value = loadPersistedBaseUrl();
+        elListBusiness.value = "";
+        elPage.value = "1";
+        elPageSize.value = "100";
+        updateBaseUrlPill();
+        render();
+        fetchList();
+      })();
+    </script>
+  </body>
+</html>
